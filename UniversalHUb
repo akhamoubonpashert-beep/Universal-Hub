@@ -1,0 +1,280 @@
+-- Universal Aimbot & ESP Hub (แก้ไขเฉพาะระบบเช็กกำแพง)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+
+if CoreGui:FindFirstChild("UniversalHubUI_Fix") then
+    CoreGui.UniversalHubUI_Fix:Destroy()
+end
+
+local Settings = {
+    AimbotEnabled = false,
+    Wallbang = false, -- false = ไม่ทะลุกำแพง (ต้องเห็นตัวก่อนถึงล็อค)
+    AimbotFOV = 180,
+    ESPEnabled = false,
+    ESPColor = Color3.fromRGB(0, 255, 0)
+}
+
+-- 1. สร้าง UI
+local ScreenGui = Instance.new("ScreenGui", CoreGui)
+ScreenGui.Name = "UniversalHubUI_Fix"
+ScreenGui.ResetOnSpawn = false
+
+local ToggleBtn = Instance.new("TextButton", ScreenGui)
+ToggleBtn.Size = UDim2.new(0, 90, 0, 35)
+ToggleBtn.Position = UDim2.new(0.02, 0, 0.2, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+ToggleBtn.Text = "เปิด/ปิด เมนู"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Font = Enum.Font.SourceSansBold
+ToggleBtn.TextSize = 14
+ToggleBtn.Active = true
+ToggleBtn.Draggable = true
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 8)
+
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 300, 0, 240)
+MainFrame.Position = UDim2.new(0.3, 0, 0.25, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+MainFrame.Active = true
+MainFrame.Draggable = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+Title.Text = "Universal Menu"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Instance.new("UICorner", Title).CornerRadius = UDim.new(0, 10)
+
+-- ปุ่มแท็บ
+local Tab1Btn = Instance.new("TextButton", MainFrame)
+Tab1Btn.Size = UDim2.new(0.48, 0, 0, 30)
+Tab1Btn.Position = UDim2.new(0.01, 0, 0.16, 0)
+Tab1Btn.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+Tab1Btn.Text = "แท็บ 1: ล็อคหัว"
+Tab1Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+Tab1Btn.Font = Enum.Font.SourceSansBold
+Tab1Btn.TextSize = 13
+Instance.new("UICorner", Tab1Btn).CornerRadius = UDim.new(0, 6)
+
+local Tab2Btn = Instance.new("TextButton", MainFrame)
+Tab2Btn.Size = UDim2.new(0.48, 0, 0, 30)
+Tab2Btn.Position = UDim2.new(0.51, 0, 0.16, 0)
+Tab2Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+Tab2Btn.Text = "แท็บ 2: มองทะลุ"
+Tab2Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+Tab2Btn.Font = Enum.Font.SourceSansBold
+Tab2Btn.TextSize = 13
+Instance.new("UICorner", Tab2Btn).CornerRadius = UDim.new(0, 6)
+
+local Tab1Frame = Instance.new("Frame", MainFrame)
+Tab1Frame.Size = UDim2.new(0.96, 0, 0.65, 0)
+Tab1Frame.Position = UDim2.new(0.02, 0, 0.31, 0)
+Tab1Frame.BackgroundTransparency = 1
+
+local Tab2Frame = Instance.new("Frame", MainFrame)
+Tab2Frame.Size = UDim2.new(0.96, 0, 0.65, 0)
+Tab2Frame.Position = UDim2.new(0.02, 0, 0.31, 0)
+Tab2Frame.BackgroundTransparency = 1
+Tab2Frame.Visible = false
+
+Tab1Btn.MouseButton1Click:Connect(function()
+    Tab1Frame.Visible = true
+    Tab2Frame.Visible = false
+    Tab1Btn.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+    Tab2Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+end)
+
+Tab2Btn.MouseButton1Click:Connect(function()
+    Tab1Frame.Visible = false
+    Tab2Frame.Visible = true
+    Tab1Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    Tab2Btn.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+end)
+
+-- แท็บ 1: ระบบล็อคหัว
+local AimToggleBtn = Instance.new("TextButton", Tab1Frame)
+AimToggleBtn.Size = UDim2.new(1, 0, 0, 40)
+AimToggleBtn.Position = UDim2.new(0, 0, 0.05, 0)
+AimToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+AimToggleBtn.Text = "ระบบล็อคหัว: ปิด"
+AimToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+AimToggleBtn.Font = Enum.Font.SourceSansBold
+AimToggleBtn.TextSize = 14
+Instance.new("UICorner", AimToggleBtn).CornerRadius = UDim.new(0, 6)
+
+local WallbangBtn = Instance.new("TextButton", Tab1Frame)
+WallbangBtn.Size = UDim2.new(1, 0, 0, 40)
+WallbangBtn.Position = UDim2.new(0, 0, 0.45, 0)
+WallbangBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+WallbangBtn.Text = "โหมด: ไม่ทะลุกำแพง (มองเห็นถึงล็อค)"
+WallbangBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+WallbangBtn.Font = Enum.Font.SourceSansBold
+WallbangBtn.TextSize = 13
+Instance.new("UICorner", WallbangBtn).CornerRadius = UDim.new(0, 6)
+
+AimToggleBtn.MouseButton1Click:Connect(function()
+    Settings.AimbotEnabled = not Settings.AimbotEnabled
+    if Settings.AimbotEnabled then
+        AimToggleBtn.Text = "ระบบล็อคหัว: เปิด"
+        AimToggleBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+    else
+        AimToggleBtn.Text = "ระบบล็อคหัว: ปิด"
+        AimToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+    end
+end)
+
+WallbangBtn.MouseButton1Click:Connect(function()
+    Settings.Wallbang = not Settings.Wallbang
+    if Settings.Wallbang then
+        WallbangBtn.Text = "โหมด: ทะลุกำแพง (ล็อคหมด)"
+        WallbangBtn.BackgroundColor3 = Color3.fromRGB(150, 50, 200)
+    else
+        WallbangBtn.Text = "โหมด: ไม่ทะลุกำแพง (มองเห็นถึงล็อค)"
+        WallbangBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+    end
+end)
+
+-- แท็บ 2: มองทะลุ
+local ESPToggleBtn = Instance.new("TextButton", Tab2Frame)
+ESPToggleBtn.Size = UDim2.new(1, 0, 0, 40)
+ESPToggleBtn.Position = UDim2.new(0, 0, 0.05, 0)
+ESPToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+ESPToggleBtn.Text = "ระบบมองทะลุ: ปิด"
+ESPToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ESPToggleBtn.Font = Enum.Font.SourceSansBold
+ESPToggleBtn.TextSize = 14
+Instance.new("UICorner", ESPToggleBtn).CornerRadius = UDim.new(0, 6)
+
+local GreenBtn = Instance.new("TextButton", Tab2Frame)
+GreenBtn.Size = UDim2.new(0.48, 0, 0, 35)
+GreenBtn.Position = UDim2.new(0, 0, 0.45, 0)
+GreenBtn.BackgroundColor3 = Color3.fromRGB(40, 180, 40)
+GreenBtn.Text = "มองทะลุสีเขียว"
+GreenBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+GreenBtn.Font = Enum.Font.SourceSansBold
+GreenBtn.TextSize = 13
+Instance.new("UICorner", GreenBtn).CornerRadius = UDim.new(0, 6)
+
+local RedBtn = Instance.new("TextButton", Tab2Frame)
+RedBtn.Size = UDim2.new(0.48, 0, 0, 35)
+RedBtn.Position = UDim2.new(0.52, 0, 0.45, 0)
+RedBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+RedBtn.Text = "มองทะลุสีแดง"
+RedBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+RedBtn.Font = Enum.Font.SourceSansBold
+RedBtn.TextSize = 13
+Instance.new("UICorner", RedBtn).CornerRadius = UDim.new(0, 6)
+
+ESPToggleBtn.MouseButton1Click:Connect(function()
+    Settings.ESPEnabled = not Settings.ESPEnabled
+    if Settings.ESPEnabled then
+        ESPToggleBtn.Text = "ระบบมองทะลุ: เปิด"
+        ESPToggleBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+    else
+        ESPToggleBtn.Text = "ระบบมองทะลุ: ปิด"
+        ESPToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+    end
+end)
+
+GreenBtn.MouseButton1Click:Connect(function() Settings.ESPColor = Color3.fromRGB(0, 255, 0) end)
+RedBtn.MouseButton1Click:Connect(function() Settings.ESPColor = Color3.fromRGB(255, 0, 0) end)
+
+---------------------------------------------------------
+-- ระบบคำนวณการเช็กสิ่งกีดขวาง (แก้โหมดไม่ทะลุกำแพง)
+---------------------------------------------------------
+local function isTargetVisible(headPart, targetChar)
+    if Settings.Wallbang then 
+        return true 
+    end
+    
+    local cameraPos = Camera.CFrame.Position
+    local headPos = headPart.Position
+    local direction = headPos - cameraPos
+
+    -- สร้างการยิง Raycast เพื่อเช็กว่ามีอะไรขวางระหว่างกล้องกับหัวศัตรูไหม
+    local raycastParams = RaycastParams.new()
+    raycastParams.FilterType = RaycastFilterType.Exclude
+    
+    -- คัดเอาตัวละครเรา, ตัวละครศัตรู และกล้องออก ให้เช็กเฉพาะวัตถุในแมพเท่านั้น
+    local ignoreList = {Camera}
+    if LocalPlayer.Character then table.insert(ignoreList, LocalPlayer.Character) end
+    if targetChar then table.insert(ignoreList, targetChar) end
+    
+    raycastParams.FilterDescendantsInstances = ignoreList
+
+    local hitResult = workspace:Raycast(cameraPos, direction, raycastParams)
+    
+    -- ถ้า hitResult เป็น nil แสดงว่าไม่มีกำแพงหรือวัตถุใดๆ มาบังเส้นทาง
+    return hitResult == nil
+end
+
+local function getClosestVisibleHead()
+    local targetHead = nil
+    local shortestDistance = Settings.AimbotFOV
+
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") then
+            local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+            if humanoid and humanoid.Health > 0 then
+                local head = player.Character.Head
+                local screenPos, onScreen = Camera:WorldToViewportPoint(head.Position)
+                
+                if onScreen then
+                    local center = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+                    local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+                    
+                    if dist < shortestDistance then
+                        -- เช็กว่ามองเห็นจริงไหมผ่านฟังก์ชันที่แก้ใหม่
+                        if isTargetVisible(head, player.Character) then
+                            targetHead = head
+                            shortestDistance = dist
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return targetHead
+end
+
+-- ลูปคุมการทำงานหลัก
+RunService.RenderStepped:Connect(function()
+    if Settings.AimbotEnabled then
+        local target = getClosestVisibleHead()
+        if target then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, target.Position)
+        end
+    end
+
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local highlight = player.Character:FindFirstChild("UniversalESP")
+            if Settings.ESPEnabled then
+                if not highlight then
+                    highlight = Instance.new("Highlight")
+                    highlight.Name = "UniversalESP"
+                    highlight.Parent = player.Character
+                end
+                highlight.FillColor = Settings.ESPColor
+                highlight.OutlineColor = Settings.ESPColor
+                highlight.FillTransparency = 0.5
+                highlight.OutlineTransparency = 0
+                highlight.Enabled = true
+            else
+                if highlight then
+                    highlight.Enabled = false
+                end
+            end
+        end
+    end
+end)
